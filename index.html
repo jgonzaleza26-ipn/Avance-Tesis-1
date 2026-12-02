@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Avance de tesis I — Reconstrucción 3D mediante fusión LiDAR–cámara</title>
+  <meta name="description" content="Avance de tesis de Juan Pablo González Mendoza (CIC-IPN): reconstrucción 3D a color con fusión LiDAR–IMU–cámara en placas de recursos limitados.">
+  <link rel="icon" href="assets/logos/2_CIC.png">
+  <link rel="stylesheet" href="vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <script defer src="vendor/katex/katex.min.js"></script>
+  <script defer src="vendor/katex/auto-render.min.js"></script>
+  <script type="importmap">
+    { "imports": {
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/addons/"
+    } }
+  </script>
+</head>
+<body>
+  <main id="stage">
+    <div id="deck" data-total="32">
+<!-- Fuente de las diapositivas. build.py sustituye las citas por referencias numeradas
+     y 32 por el total. Las ecuaciones $...$ las renderiza KaTeX en el navegador. -->
+
+<!-- 1 · Portada -->
+<section class="slide title-slide" data-title="Portada">
+  <div class="title-logos">
+    <img src="assets/logos/1_IPN.png" alt="IPN">
+    <img src="assets/logos/2_CIC.png" alt="CIC-IPN">
+    <img src="assets/logos/3_Laboratorio.png" alt="Laboratorio de Robótica y Mecatrónica">
+  </div>
+  <div class="title-rule"></div>
+  <h1>Reconstrucción 3D de un escenario mediante la fusión LiDAR-Cámara con un robot móvil</h1>
+  <p class="who">Presenta: Juan Pablo González Mendoza</p>
+  <p class="who">Director de tesis: Dr. Juan Humberto Sossa Azuela</p>
+  <p class="when">2 de diciembre del año 2026<br>Ciudad de México</p>
+  <img class="title-bg" src="assets/logos/A1.png" alt="">
+</section>
+
+<!-- 2 · Índice -->
+<section class="slide" data-title="Índice">
+  <h2>Índice</h2>
+  <ul class="toc">
+    <li><a data-goto="acronimos">Acrónimos</a></li>
+    <li><a data-goto="introduccion">Introducción</a></li>
+    <li><a data-goto="planteamiento">Planteamiento del problema</a></li>
+    <li><a data-goto="hipotesis">Hipótesis y objetivos</a></li>
+    <li><a data-goto="estado-arte">Estado del arte</a></li>
+    <li><a data-goto="resultados">Avances y resultados preliminares</a></li>
+    <li><a data-goto="conclusiones">Conclusión de prueba experimental</a></li>
+  </ul>
+</section>
+
+<!-- 3 · Acrónimos -->
+<section class="slide" id="acronimos" data-title="Acrónimos">
+  <h2>Acrónimos</h2>
+  <div class="content">
+    <p class="tcap"><span class="lab">Tabla 1:</span> Acrónimos en el orden en que aparecen en la presentación.</p>
+    <table class="bt acr">
+      <thead><tr><th>Sigla</th><th>Nombre original</th><th>Significado</th></tr></thead>
+      <tbody>
+        <tr><td>LiDAR</td><td><i>Light Detection and Ranging</i></td><td>Medición de distancias con láser</td></tr>
+        <tr><td>IMU</td><td><i>Inertial Measurement Unit</i></td><td>Unidad de medición inercial</td></tr>
+        <tr><td>R3LIVE</td><td><i>Robust, Real-time, RGB-colored, LiDAR-Inertial-Visual</i></td><td>Estimación y mapeo LiDAR–inercial–visual a color</td></tr>
+        <tr><td>LIO</td><td><i>LiDAR-Inertial Odometry</i></td><td>Odometría LiDAR–inercial</td></tr>
+        <tr><td>PRISMA</td><td><i>Preferred Reporting Items for Systematic reviews and Meta-Analyses</i></td><td>Guía para revisiones sistemáticas</td></tr>
+        <tr><td>CNKI</td><td><i>China National Knowledge Infrastructure</i></td><td>Base de datos académica china</td></tr>
+        <tr><td>ESIKF</td><td><i>Error-State Iterated Kalman Filter</i></td><td>Filtro de Kalman iterado de estado de error</td></tr>
+        <tr><td>IEKF</td><td><i>Iterated Extended Kalman Filter</i></td><td>Filtro de Kalman extendido iterado</td></tr>
+        <tr><td>ARM</td><td><i>Advanced RISC Machines</i></td><td>Arquitectura de procesadores de bajo consumo</td></tr>
+        <tr><td>RGB-D</td><td><i>Red, Green, Blue + Depth</i></td><td>Imagen a color con profundidad</td></tr>
+        <tr><td>VIO</td><td><i>Visual-Inertial Odometry</i></td><td>Odometría visual–inercial</td></tr>
+        <tr><td>ROS</td><td><i>Robot Operating System</i></td><td>Sistema operativo para robots; RViz es su visualizador 3D</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 4 · Introducción -->
+<section class="slide" id="introduccion" data-title="Introducción">
+  <h2>Introducción</h2>
+  <div class="content">
+    <dl class="timeline">
+      <dt>2015–2018</dt>
+      <dd>Fusión LiDAR–cámara–IMU para lograr reconstrucciones 3D <b>precisas</b><span class="cite">&#8239;[<a class="cref" data-goto="ref-1">1</a>, <a class="cref" data-goto="ref-2">2</a>]</span>.</dd>
+      <dt>2021–2024</dt>
+      <dd>Escaneos 3D evaluados en estaciones de trabajo con <b>alta capacidad</b> de cómputo<span class="cite">&#8239;[<a class="cref" data-goto="ref-1">1</a>, <a class="cref" data-goto="ref-3">3</a>, <a class="cref" data-goto="ref-4">4</a>]</span>.</dd>
+      <dt>2025–2026</dt>
+      <dd>Procesamiento en placas embebidas de gama media, con al menos 8&nbsp;GB de RAM<span class="cite">&#8239;[<a class="cref" data-goto="ref-5">5</a>, <a class="cref" data-goto="ref-6">6</a>, <a class="cref" data-goto="ref-7">7</a>]</span>.</dd>
+      <dt>Actualidad</dt>
+      <dd class="key">En la literatura revisada no se encontraron evaluaciones en placas de <b>recursos limitados</b>, como la Jetson Nano de 4&nbsp;GB de RAM, ni análisis del crecimiento de la memoria durante la reconstrucción 3D.</dd>
+    </dl>
+  </div>
+</section>
+
+<!-- 5 · Planteamiento -->
+<section class="slide" id="planteamiento" data-title="Planteamiento del problema">
+  <h2>Planteamiento del problema</h2>
+  <div class="content">
+    <dl class="desc">
+      <dt>Contexto</dt>
+      <dd>Los mapas 3D a color se han desarrollado y evaluado en computadoras de alta capacidad y, recientemente, en placas embebidas con al menos 8&nbsp;GB de RAM<span class="cite">&#8239;[<a class="cref" data-goto="ref-1">1</a>, <a class="cref" data-goto="ref-4">4</a>, <a class="cref" data-goto="ref-7">7</a>]</span>.</dd>
+      <dt>Problema</dt>
+      <dd>En una plataforma de bajo consumo como la Jetson Nano de 4&nbsp;GB, estos algoritmos no pueden ejecutarse sin modificaciones.
+        <span class="note block">Según la medición propia, R3LIVE usa ≈&nbsp;5.1 núcleos de un i7 y su memoria crece 180&nbsp;MB/min sin cota.</span></dd>
+      <dt>Propuesta</dt>
+      <dd class="key">Un módulo de percepción diseñado y evaluado para placas de bajo consumo, con medición de CPU y memoria.</dd>
+      <dt>Aplicación</dt>
+      <dd>Robots móviles de bajo costo que reconstruyen interiores o zonas de riesgo sin depender de un servidor externo.</dd>
+      <dt>Alcance</dt>
+      <dd>Una alternativa para escenarios donde la reconstrucción 3D exige hardware costoso o procesamiento fuera de línea.</dd>
+    </dl>
+  </div>
+</section>
+
+<!-- 6 · Hipótesis -->
+<section class="slide" id="hipotesis" data-title="Hipótesis">
+  <h2>Hipótesis</h2>
+  <div class="content">
+    <blockquote class="hyp">Si se simplifica el módulo de percepción LiDAR–IMU–cámara reduciendo la resolución de imagen, la frecuencia de actualización visual, el tamaño del mapa y el campo de visión del LiDAR, entonces es posible reconstruir escenarios 3D a color en una Jetson Nano de 4&nbsp;GB, con memoria acotada y una pérdida de precisión geométrica y de color no mayor al 10&nbsp;% respecto a la configuración completa.</blockquote>
+    <div class="cols two">
+      <div>
+        <p class="label">Variables independientes</p>
+        <ul>
+          <li>Resolución de imagen</li>
+          <li>Frecuencia de actualización visual</li>
+          <li>Tamaño del mapa</li>
+          <li>Campo de visión del LiDAR</li>
+        </ul>
+      </div>
+      <div>
+        <p class="label">Variables dependientes</p>
+        <ul>
+          <li>Tiempo por scan: LIO $\leq$&nbsp;100&nbsp;ms a 10&nbsp;Hz</li>
+          <li>Núcleos de CPU y RAM, con su pendiente en MB/min</li>
+          <li>Error de trayectoria y error fotométrico del mapa</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · Objetivos -->
+<section class="slide" id="objetivos" data-title="Objetivo general y específicos">
+  <h2>Objetivo general y específicos</h2>
+  <div class="content">
+    <p class="label">Objetivo general</p>
+    <p class="lead">Desarrollar un módulo de percepción LiDAR–IMU–cámara que reconstruya escenarios 3D a color sobre una Jetson Nano de 4&nbsp;GB montada en un robot móvil.</p>
+    <p class="label">Objetivos específicos</p>
+    <ol class="oe">
+      <li>Calibrar los sensores LiDAR, IMU y cámara.</li>
+      <li>Caracterizar el costo computacional.</li>
+      <li>Implementar la configuración simplificada en la Jetson Nano.</li>
+      <li>Integrar el módulo en un robot móvil y validar la reconstrucción 3D en escenarios reales.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- 8 · Estado del arte (incluye el mapa del Anexo F) -->
+<section class="slide" id="estado-arte" data-title="Estado del arte">
+  <h2>Estado del arte</h2>
+  <div class="content soa">
+    <div class="soa-top">
+      <ul class="tight">
+        <li>Revisión sistemática con mapeo, reportada según PRISMA 2020.</li>
+        <li>Protocolo v2: sistemas LiDAR–cámara con un bloque de cómputo embebido.</li>
+        <li>Fuentes: IEEE Xplore, Scopus, WoS, ACM, ScienceDirect, CNKI y Wanfang, listas de GitHub y búsqueda por citas.</li>
+      </ul>
+      <div>
+        <p class="tcap"><span class="lab">Tabla 2:</span> Flujo de registros de la revisión sistemática. Fuente: elaboración propia.</p>
+        <table class="bt flow">
+          <thead><tr><th>Registros únicos</th><th>Excluidos</th><th>Pendientes</th><th>Textos completos evaluados</th><th>Bajo el corte de calidad</th><th>Elegibles</th></tr></thead>
+          <tbody><tr><td>98</td><td>17</td><td>51</td><td>30</td><td>8</td><td>21</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <figure class="soa-map">
+      <img src="assets/fig/mapa.svg" alt="Mapa del estado del arte: sistemas según plataforma de cómputo y salida a color">
+      <figcaption>Mapa del estado del arte, versión completa en el <a data-goto="anexo-f">Anexo F</a>. Cifras tal como las reporta cada artículo; referencias en la figura.</figcaption>
+    </figure>
+    <p class="note foot">Corte de la búsqueda: octubre de 2026.</p>
+  </div>
+</section>
+
+<!-- 9 · Taxonomía -->
+<section class="slide" id="taxonomia" data-title="Estado del arte: taxonomía">
+  <h2>Estado del arte: taxonomía</h2>
+  <div class="content center">
+    <figure class="wide">
+      <img src="assets/fig/taxonomia.svg" alt="Taxonomía de los trabajos revisados">
+      <figcaption><span class="lab">Figura 1:</span> Taxonomía de los trabajos revisados; un artículo puede aparecer en varias ramas. Fuente: elaboración propia.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 10 · Resultado: mapa 3D (visor interactivo en lugar de la imagen fija) -->
+<section class="slide" id="resultados" data-title="Resultado preliminar: mapa 3D a color" data-pcd="data/escena_laboratorio_rgb_1.pcd">
+  <h2>Resultado preliminar: mapa 3D a color</h2>
+  <div class="content cols pcd-layout">
+    <figure class="viewer-col">
+      <div class="viewer" data-poster="assets/fig/mapa_color.png">
+        <div class="hud">
+          <label>Punto <input type="range" class="size" min="0.003" max="0.08" step="0.001" value="0.02"></label>
+          <label>Color
+            <select class="mode">
+              <option value="rgb">RGB (cámara)</option>
+              <option value="height">Altura (Z)</option>
+              <option value="white">Geometría</option>
+            </select>
+          </label>
+          <div class="row"><button class="reset" title="Restablecer vista">⟲ Vista</button></div>
+        </div>
+        <div class="loading" hidden><div style="text-align:center"><span class="msg"></span><div class="bar"><div></div></div></div></div>
+        <div class="stats"></div>
+      </div>
+      <figcaption><span class="lab">Figura 2:</span> Mapa RGB del laboratorio generado con R3LIVE<span class="cite">&#8239;[<a class="cref" data-goto="ref-1">1</a>]</span>. Fuente: elaboración propia. Visor interactivo: arrastrar para rotar, rueda para acercar.</figcaption>
+    </figure>
+    <ul class="side">
+      <li>1.78 millones de puntos a color.</li>
+      <li>9.4&nbsp;min de escaneo.</li>
+      <li>Giro de ≈&nbsp;400° y desplazamiento $\leq$&nbsp;1.3&nbsp;m.</li>
+      <li>Regreso al punto de inicio con 3.5&nbsp;cm de diferencia.</li>
+      <li>Rango útil del LiDAR de hasta ∼40&nbsp;m.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 11 · Latencias -->
+<section class="slide" id="latencias" data-title="Resultado preliminar: latencias">
+  <h2>Resultado preliminar: latencias</h2>
+  <div class="content">
+    <figure class="img-fig">
+      <img src="assets/fig/r3live_interno.png" alt="Tiempos internos de R3LIVE">
+      <figcaption><span class="lab">Figura 3:</span> Tiempos internos de R3LIVE<span class="cite">&#8239;[<a class="cref" data-goto="ref-1">1</a>]</span>: LIO por scan, VIO por cuadro y costo por etapa. Fuente: elaboración propia.</figcaption>
+    </figure>
+    <ul class="tight">
+      <li>La etapa más costosa de la VIO es <span class="key">colorear el mapa</span>, Render_mp, con 6.8&nbsp;ms; le sigue el seguimiento de características, con 4.4&nbsp;ms.</li>
+      <li>El LIO tarda 6.7&nbsp;ms en mediana, salvo en los primeros ∼2&nbsp;min, mientras se inicializa el mapa.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 12 · Justificación computacional -->
+<section class="slide" id="justificacion" data-title="Justificación computacional">
+  <h2>Justificación computacional</h2>
+  <div class="content">
+    <figure class="img-fig just">
+      <img src="assets/fig/recursos.svg" alt="CPU y RAM durante el escaneo">
+      <figcaption><span class="lab">Figura 4:</span> CPU y RAM durante un escaneo real de 9.4&nbsp;min con R3LIVE, Livox Mid-360 y Orbbec Astra en un Intel i7-12700KF. Fuente: elaboración propia.</figcaption>
+    </figure>
+    <div class="cols two compact">
+      <div>
+        <p class="label">R3LIVE medido</p>
+        <ul class="tight">
+          <li>CPU: ≈&nbsp;<b>5.1 núcleos</b>; p95 5.8, máximo 8.5.</li>
+          <li>RAM: <b>2.3&nbsp;GB</b> en 9.4&nbsp;min; crece ≈&nbsp;180&nbsp;MB/min.</li>
+        </ul>
+      </div>
+      <div>
+        <p class="label">Jetson Nano disponible</p>
+        <ul class="tight">
+          <li>CPU: 4 núcleos Cortex-A57.</li>
+          <li>RAM: 4&nbsp;GB compartidos con la GPU.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="key conclusion">⇒ Sin optimizar, R3LIVE no puede ejecutarse en la Jetson Nano: <span class="plain">excede la CPU y alcanzaría los 4&nbsp;GB en ≈&nbsp;19&nbsp;min.</span></p>
+    <p class="xref">Detalle: <a data-goto="anexo-j">Anexo J · R3LIVE en el Mid-360</a> · <a data-goto="anexo-m">Anexo M · Recursos del escaneo</a></p>
+  </div>
+</section>
+
+<!-- 13 · Conclusiones -->
+<section class="slide" id="conclusiones" data-title="Conclusiones de la prueba experimental">
+  <h2>Conclusiones de la prueba experimental</h2>
+  <div class="content">
+    <ul class="spaced">
+      <li>R3LIVE requiere adaptación para el Mid-360: con la configuración original descartaba la mayoría de los datos.</li>
+      <li>Con una calibración validada de 0.47&nbsp;px y 8&nbsp;mm se obtiene un mapa 3D a color consistente.</li>
+      <li>El sistema completo usa ≈&nbsp;5.1 núcleos de un i7 y su memoria crece ≈&nbsp;180&nbsp;MB/min, por lo que no es viable sin cambios en una Jetson Nano.</li>
+      <li>Se cuenta con la infraestructura para medir de forma reproducible el efecto de cada optimización.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 14–16 · Referencias (generadas desde references.bib) -->
+<section class="slide dark refs" id="referencias" data-title="Referencias">
+  <img class="qa-logo" src="assets/logos/2_CIC.png" alt="CIC-IPN">
+  <h2>Referencias</h2>
+  <div class="content">
+    <ol class="biblio" start="1">
+      <li id="ref-1" value="1">J. Lin and F. Zhang, “R3LIVE: A robust, real-time, RGB-colored, LiDAR-inertial-visual tightly-coupled state estimation and mapping package,” in <i>IEEE International Conference on Robotics and Automation (ICRA)</i>, 2022. arXiv:2109.07982.</li>
+      <li id="ref-2" value="2">T. Shan, B. Englot, C. Ratti, and D. Rus, “LVI-SAM: Tightly-coupled lidar-visual-inertial odometry via smoothing and mapping,” in <i>IEEE International Conference on Robotics and Automation (ICRA)</i>, 2021.</li>
+      <li id="ref-3" value="3">Z. Yuan, J. Deng, R. Ming, F. Lang, and X. Yang, “SR-LIVO: LiDAR-inertial-visual odometry and mapping with sweep reconstruction,” <i>IEEE Robotics and Automation Letters</i>, vol. 9, no. 6, pp. 5110–5117, 2024.</li>
+      <li id="ref-4" value="4">C. Zheng, W. Xu, Z. Zou, T. Hua, C. Yuan, D. He, B. Zhou, Z. Liu, J. Lin, F. Zhu, Y. Ren, R. Wang, F. Meng, and F. Zhang, “FAST-LIVO2: Fast, direct LiDAR-inertial-visual odometry,” <i>IEEE Transactions on Robotics</i>, vol. 41, pp. 326–346, 2025.</li>
+      <li id="ref-5" value="5">B. Zhou, C. Zheng, Z. Wang, F. Zhu, Y. Cai, and F. Zhang, “FAST-LIVO2 on resource-constrained platforms: LiDAR-inertial-visual odometry with efficient memory and computation,” <i>IEEE Robotics and Automation Letters</i>, vol. 10, no. 8, pp. 7931–7938, 2025.</li>
+      <li id="ref-6" value="6">H. Tang, T. Zhang, L. Wang, X. Ding, M. Yuan, and X. Niu, “PA-LVIO: Real-time LiDAR-visual-inertial odometry and mapping with pose-only bundle adjustment,” 2026. arXiv:2603.16228.</li>
+      <li id="ref-7" value="7">Y. Cao, X. He, Y. Wang, T. Ma, P. He, C. Zhang, T. Wang, S. Zhu, S. Wang, C. Jiang, Y. Chen, C. Li, G. Huang, and J. Wang, “SA-LIVO: Efficient LiDAR-inertial-visual odometry with subspace-aware degeneracy handling,” 2026. arXiv:2606.25699.</li>
+      <li id="ref-8" value="8">J. Lin and F. Zhang, “R3LIVE++: A robust, real-time, radiance reconstruction package with a tightly-coupled LiDAR-inertial-visual state estimator,” <i>IEEE Transactions on Pattern Analysis and Machine Intelligence</i>, 2024.</li>
+      <li id="ref-9" value="9">S. Zhou, Z. Wang, X. Dai, W. Song, and S. Gu, “LIR-LIVO: A lightweight, robust LiDAR/vision/inertial odometry with illumination-resilient deep features,” 2025. arXiv:2502.08676.</li>
+      <li id="ref-10" value="10">D. Wisth, M. Camurri, S. Das, and M. Fallon, “Unified multi-modal landmark tracking for tightly coupled lidar-visual-inertial odometry,” <i>IEEE Robotics and Automation Letters</i>, vol. 6, no. 2, pp. 1004–1011, 2021.</li>
+      <li id="ref-11" value="11">Y. Zhu, C. Zheng, C. Yuan, X. Huang, and X. Hong, “CamVox: A low-cost and accurate lidar-assisted visual SLAM system,” in <i>IEEE International Conference on Robotics and Automation (ICRA)</i>, 2021. arXiv:2011.11357.</li>
+      <li id="ref-12" value="12">X. Lang, C. Chen, K. Tang, Y. Ma, J. Lv, Y. Liu, and X. Zuo, “Coco-LIC: Continuous-time tightly-coupled LiDAR-inertial-camera odometry using non-uniform B-spline,” <i>IEEE Robotics and Automation Letters</i>, vol. 8, no. 11, pp. 7074–7081, 2023.</li>
+      <li id="ref-13" value="13">J. Zhang and S. Singh, “Visual-lidar odometry and mapping: Low-drift, robust, and fast,” in <i>IEEE International Conference on Robotics and Automation (ICRA)</i>, pp. 2174–2181, 2015.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="slide dark refs" id="referencias-2" data-title="Referencias">
+  <img class="qa-logo" src="assets/logos/2_CIC.png" alt="CIC-IPN">
+  <h2>Referencias</h2>
+  <div class="content">
+    <ol class="biblio" start="14">
+      <li id="ref-14" value="14">J. Gräter, A. Wilczynski, and M. Lauer, “LIMO: Lidar-monocular visual odometry,” in <i>IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)</i>, pp. 7872–7879, 2018.</li>
+      <li id="ref-15" value="15">Q. Serdel, C. Grand, J. Marzat, and J. Moras, “Online localisation and colored mesh reconstruction architecture for 3D visual feedback in robotic exploration missions,” in <i>IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)</i>, 2022. arXiv:2207.10489.</li>
+      <li id="ref-16" value="16">L. Zhou, Z. Li, and M. Kaess, “Automatic extrinsic calibration of a camera and a 3D LiDAR using line and plane correspondences,” in <i>IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)</i>, 2018.</li>
+      <li id="ref-17" value="17">C. Yuan, X. Liu, X. Hong, and F. Zhang, “Pixel-level extrinsic self calibration of high resolution LiDAR and camera in targetless environments,” <i>IEEE Robotics and Automation Letters</i>, 2021. arXiv:2103.01627.</li>
+      <li id="ref-18" value="18">K. Koide, S. Oishi, M. Yokozuka, and A. Banno, “General, single-shot, target-less, and automatic LiDAR-camera extrinsic calibration toolbox,” in <i>IEEE International Conference on Robotics and Automation (ICRA)</i>, 2023. arXiv:2302.05094.</li>
+      <li id="ref-19" value="19">C. Park, P. Moghadam, S. Kim, S. Sridharan, and C. Fookes, “Spatiotemporal camera-LiDAR calibration: A targetless and structureless approach,” <i>IEEE Robotics and Automation Letters</i>, vol. 5, no. 2, pp. 1556–1563, 2020.</li>
+      <li id="ref-20" value="20">Y. Tian, J. Zhang, L. Li, D. Zhang, Y. Zuo, and J. Yin, “Ultra-Fusion: A resilient tightly-coupled multi-sensor fusion SLAM framework under sensor degradation and spatiotemporal perturbation,” 2026. arXiv:2606.21223.</li>
+      <li id="ref-21" value="21">World Health Organization, “Road traffic injuries.” Fact sheet, Dec. 2023. Accessed: 2024-08-10.</li>
+      <li id="ref-22" value="22">Comisión Nacional de Seguridad, “Contenido web.” CNS México, 2025. Accedido: 7 de septiembre de 2025.</li>
+      <li id="ref-23" value="23">SAE On-Road Automated Vehicle Standards Committee, “Taxonomy and definitions for terms related to on-road motor vehicle automated driving systems,” sae standard j3016, SAE International, 2014.</li>
+      <li id="ref-24" value="24">T. Griggs and D. Wakabayashi, “How a self-driving uber killed a pedestrian in arizona,” Mar. 2018. Accessed: 2024-12-10.</li>
+      <li id="ref-25" value="25">C. Gleeson, “Ford’s bluecruise hands-free driving system under investigation after fatal crashes,” Apr. 2024. Accessed: 2025-07-27.</li>
+      <li id="ref-26" value="26">The Guardian, “Tesla autopilot feature was involved in 13 fatal crashes, us regulator says,” Apr. 2024. Accessed: 2025-07-27.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="slide dark refs" id="referencias-3" data-title="Referencias">
+  <img class="qa-logo" src="assets/logos/2_CIC.png" alt="CIC-IPN">
+  <h2>Referencias</h2>
+  <div class="content">
+    <ol class="biblio" start="27">
+      <li id="ref-27" value="27">Y. Li, M. Díaz, S. Morantes, and Y. Dorati, “Vehículos autónomos: innovación en la logística urbana,” <i>Autonomous vehicles: Innovation in urban logistics</i>, vol. 4, June 2018.</li>
+      <li id="ref-28" value="28">B. Padmaja, C. H. V. K. N. S. N. Moorthy, N. Venkateswarulu, and M. M. Bala, “Exploration of issues, challenges and latest developments in autonomous cars,” <i>Journal of Big Data</i>, vol. 10, no. 1, p. 61, 2023.</li>
+      <li id="ref-29" value="29">Q. Xu, Y. Zhong, and U. Neumann, “Behind the curtain: Learning occluded shapes for 3D object detection,” in <i>AAAI Conference on Artificial Intelligence</i>, 2022. arXiv:2112.02205.</li>
+      <li id="ref-30" value="30">A. Geiger, P. Lenz, C. Stiller, and R. Urtasun, “Vision meets robotics: The KITTI dataset,” <i>International Journal of Robotics Research</i>, vol. 32, no. 11, pp. 1231–1237, 2013.</li>
+      <li id="ref-31" value="31">C. R. Qi, H. Su, K. Mo, and L. J. Guibas, “Pointnet: Deep learning on point sets for 3d classification and segmentation,” 2017.</li>
+      <li id="ref-32" value="32">C. R. Qi, L. Yi, H. Su, and L. J. Guibas, “Pointnet++: Deep hierarchical feature learning on point sets in a metric space,” 2017.</li>
+      <li id="ref-33" value="33">E. D. Dickmanns, R. Behringer, D. Dickmanns, T. Hildebrand, M. Maurer, F. Thomanek, and J. Schiehlen, “The seeing passenger car &#x27;vamors-p&#x27;,” in <i>Proceedings of the Intelligent Vehicles Symposium</i>, (Paris, France), pp. 68–73, IEEE, IEEE, 1994. Universität der Bundeswehr München, D-85577 Neubiberg, Germany.</li>
+      <li id="ref-34" value="34">Z. Zhang, “A flexible new technique for camera calibration,” <i>IEEE Transactions on Pattern Analysis and Machine Intelligence</i>, vol. 22, no. 11, pp. 1330–1334, 2000.</li>
+      <li id="ref-35" value="35">Q. Zhang and R. Pless, “Extrinsic calibration of a camera and laser range finder (improves camera calibration),” in <i>IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)</i>, (Sendai, Japan), pp. 2301–2306, 2004.</li>
+      <li id="ref-36" value="36">D. C. Brown, “Decentering distortion of lenses,” <i>Photogrammetric Engineering</i>, vol. 32, no. 3, pp. 444–462, 1966.</li>
+      <li id="ref-37" value="37">W. Xu and F. Zhang, “FAST-LIO: A fast, robust LiDAR-inertial odometry package by tightly-coupled iterated Kalman filter,” <i>IEEE Robotics and Automation Letters</i>, vol. 6, no. 2, pp. 3317–3324, 2021.</li>
+      <li id="ref-38" value="38">R. Hartley and A. Zisserman, <i>Multiple View Geometry in Computer Vision</i>. Cambridge University Press, 2nd ed., 2004.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- 17 · Q&A -->
+<section class="slide dark qa" id="qa" data-title="Q&amp;A">
+  <img class="qa-logo" src="assets/logos/2_CIC.png" alt="CIC-IPN">
+  <div class="qa-box">
+    <p class="qa-title">Q&amp;A</p>
+    <p>¡Gracias por su atención!<br>Sus comentarios son bienvenidos</p>
+  </div>
+</section>
+
+<!-- 18 · Anexos -->
+<section class="slide" id="anexos" data-title="Anexos">
+  <h2>Anexos</h2>
+  <div class="content cols two annex-index">
+    <div>
+      <p class="label">I. Fundamentos y estado del arte</p>
+      <dl class="letters">
+        <dt>A</dt><dd><a data-goto="anexo-a">Marco teórico</a></dd>
+        <dt>B</dt><dd><a data-goto="anexo-b">Antecedentes: línea de tiempo</a></dd>
+        <dt>C</dt><dd><a data-goto="anexo-c">Sistemas LiDAR-IMU-cámara</a></dd>
+        <dt>D</dt><dd><a data-goto="anexo-d">Costo de cómputo reportado</a></dd>
+        <dt>E</dt><dd><a data-goto="anexo-e">Calibración y sincronía</a></dd>
+        <dt>F</dt><dd><a data-goto="anexo-f">Mapa del estado del arte (síntesis)</a></dd>
+        <dt>G</dt><dd><a data-goto="anexo-g">Brechas y aporte de la tesis</a></dd>
+      </dl>
+    </div>
+    <div>
+      <p class="label">II. Trabajo experimental (cronológico)</p>
+      <dl class="letters">
+        <dt>H</dt><dd><a data-goto="anexo-h">Cronología del semestre</a></dd>
+        <dt>I</dt><dd><a data-goto="anexo-i">Plataforma experimental</a></dd>
+        <dt>J</dt><dd><a data-goto="anexo-j">Adaptación de R3LIVE al Mid-360</a></dd>
+        <dt>K</dt><dd><a data-goto="anexo-k">Calibración: iteración 1 vs. 2</a></dd>
+        <dt>L</dt><dd><a data-goto="anexo-l">Calibración final</a></dd>
+        <dt>M</dt><dd><a data-goto="anexo-m">Recursos computacionales del escaneo</a></dd>
+        <dt>N</dt><dd><a data-goto="anexo-n">Trabajo futuro</a></dd>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<!-- 19 · Anexo A -->
+<section class="slide" id="anexo-a" data-title="Anexo A · Marco teórico">
+  <h2>Anexo A · Marco teórico</h2>
+  <div class="content center">
+    <figure class="wide marco"><img src="assets/fig/marco.svg" alt="Marco teórico: sensores, calibración, proyección, sincronía, estimador y modelo de costo"></figure>
+    <p class="note foot">Marcos: $G$ mundo, $I$ IMU, $L$ LiDAR, $C$ cámara. Notación y desarrollo completos en la formulación matemática del proyecto.</p>
+  </div>
+</section>
+
+<!-- 20 · Anexo B -->
+<section class="slide" id="anexo-b" data-title="Anexo B · Antecedentes">
+  <h2>Anexo B · Antecedentes</h2>
+  <div class="content center">
+    <figure class="wide">
+      <img src="assets/fig/antecedentes.svg" alt="Línea de tiempo de antecedentes">
+      <figcaption><span class="lab">Figura 5:</span> Hitos que llevan de la percepción solo con cámara a la reconstrucción LiDAR–IMU–cámara a color.</figcaption>
+    </figure>
+    <p class="msg">La tesis se ubica en la última etapa: el mapa a color ya es posible en tiempo real, pero no con los recursos de una placa de 4&nbsp;GB.</p>
+    <p class="xref">Continúa en el <a data-goto="anexo-c">Anexo C</a>.</p>
+  </div>
+</section>
+
+<!-- 21 · Anexo C -->
+<section class="slide" id="anexo-c" data-title="Anexo C · Sistemas LIV">
+  <h2>Anexo C · Sistemas LIV</h2>
+  <div class="content">
+    <p class="tcap">Sistemas representativos en orden cronológico (valores tal como los reporta cada artículo).</p>
+    <table class="bt dense">
+      <thead><tr><th>Sistema</th><th>Año</th><th>Estimador</th><th>Color</th><th>Aporte y evidencia</th></tr></thead>
+      <tbody>
+        <tr><td>V-LOAM<span class="cite">&#8239;[<a class="cref" data-goto="ref-13">13</a>]</span></td><td>2015</td><td>VO + LiDAR, sin IMU</td><td>no</td><td>Deriva 0.75&nbsp;% en KITTI con ≈&nbsp;2.5 núcleos</td></tr>
+        <tr><td>LVI-SAM<span class="cite">&#8239;[<a class="cref" data-goto="ref-2">2</a>]</span></td><td>2021</td><td>Grafo de factores</td><td>no</td><td>VIO y LIO se asisten; RMSE 0.67&nbsp;m con cierre de lazo</td></tr>
+        <tr><td>VILENS<span class="cite">&#8239;[<a class="cref" data-goto="ref-10">10</a>]</span></td><td>2021</td><td>Grafo de factores</td><td>no</td><td>Cuadrúpedo ANYmal; ≈&nbsp;15&nbsp;Hz con visión</td></tr>
+        <tr><td>R3LIVE<span class="cite">&#8239;[<a class="cref" data-goto="ref-1">1</a>]</span></td><td>2022</td><td>ESIKF</td><td>sí</td><td>Mapa RGB; deriva 0.09–0.16&nbsp;m en 1.2–1.5&nbsp;km</td></tr>
+        <tr><td>Coco-LIC<span class="cite">&#8239;[<a class="cref" data-goto="ref-12">12</a>]</span></td><td>2023</td><td>Tiempo continuo</td><td>no</td><td>B-splines no uniformes; ≈&nbsp;59&nbsp;ms (i7-8700)</td></tr>
+        <tr><td>SR-LIVO<span class="cite">&#8239;[<a class="cref" data-goto="ref-3">3</a>]</span></td><td>2024</td><td>ESIKF</td><td>sí</td><td>Barrido reconstruido; 1.6× más rápido que R3LIVE</td></tr>
+        <tr><td>R3LIVE++<span class="cite">&#8239;[<a class="cref" data-goto="ref-8">8</a>]</span></td><td>2024</td><td>ESIKF</td><td>sí</td><td>Mapa de radiancia; exposición estimada en línea</td></tr>
+        <tr><td>FAST-LIVO2<span class="cite">&#8239;[<a class="cref" data-goto="ref-4">4</a>]</span></td><td>2025</td><td>ESIKF directo</td><td>sí</td><td>ATE 0.045 vs. 0.278&nbsp;m (R3LIVE), 25 secuencias</td></tr>
+        <tr><td>PA-LVIO<span class="cite">&#8239;[<a class="cref" data-goto="ref-6">6</a>]</span></td><td>2026</td><td>Grafo (BA solo de pose)</td><td>sí</td><td>ATE 0.54 vs. 1.06&nbsp;m (FAST-LIVO2), robot con ruedas</td></tr>
+        <tr><td>SA-LIVO<span class="cite">&#8239;[<a class="cref" data-goto="ref-7">7</a>]</span></td><td>2026</td><td>IEKF por subespacios</td><td>no</td><td>Memoria 2.0–6.2× menor; Orin solo CPU</td></tr>
+      </tbody>
+    </table>
+    <p class="msg">Desde 2022 domina el filtro de Kalman iterado y la meta pasa de la precisión a la eficiencia.</p>
+    <p class="note">Las cifras provienen de conjuntos de datos distintos y no son comparables entre filas.</p>
+  </div>
+</section>
+
+<!-- 22 · Anexo D -->
+<section class="slide" id="anexo-d" data-title="Anexo D · Costo de cómputo reportado">
+  <h2>Anexo D · Costo de cómputo reportado</h2>
+  <div class="content">
+    <p class="tcap">Plataforma, tiempo y memoria reportados, en orden cronológico, frente a este trabajo.</p>
+    <table class="bt dense">
+      <thead><tr><th>Sistema</th><th>Año</th><th>Plataforma</th><th>Tiempo por cuadro</th><th>Memoria</th></tr></thead>
+      <tbody>
+        <tr><td>R3LIVE<span class="cite">&#8239;[<a class="cref" data-goto="ref-1">1</a>]</span></td><td>2022</td><td>i7-8550U a bordo (8&nbsp;GB)</td><td>LIO 39.6&nbsp;ms; VIO 15–166&nbsp;ms</td><td>no reportada</td></tr>
+        <tr><td>OLCMR<span class="cite">&#8239;[<a class="cref" data-goto="ref-15">15</a>]</span></td><td>2022</td><td>Xeon W-2123</td><td>CPU 82–84&nbsp;% (media)</td><td>RAM 23–29&nbsp;% (máx.)</td></tr>
+        <tr><td>FAST-LIVO2<span class="cite">&#8239;[<a class="cref" data-goto="ref-4">4</a>]</span></td><td>2025</td><td>ARM Qualcomm RB5</td><td>78.4&nbsp;ms</td><td>no reportada</td></tr>
+        <tr><td>FAST-LIVO2-RC<span class="cite">&#8239;[<a class="cref" data-goto="ref-5">5</a>]</span></td><td>2025</td><td>ARM RK3588 (CPU)</td><td>57.8 vs. 75.9&nbsp;ms</td><td>1.7 vs. 2.5&nbsp;GB (x86)</td></tr>
+        <tr><td>PA-LVIO<span class="cite">&#8239;[<a class="cref" data-goto="ref-6">6</a>]</span></td><td>2026</td><td>Jetson Orin NX (8&nbsp;GB)</td><td>≈&nbsp;13&nbsp;Hz, imagen a 1/2</td><td>no reportada</td></tr>
+        <tr><td>SA-LIVO<span class="cite">&#8239;[<a class="cref" data-goto="ref-7">7</a>]</span></td><td>2026</td><td>Jetson Orin 64&nbsp;GB (CPU)</td><td>12.3–47.3&nbsp;ms</td><td>2.3 vs. 5.8&nbsp;GB</td></tr>
+      </tbody>
+      <tbody class="sep">
+        <tr><td>Este trabajo (R3LIVE)</td><td>2026</td><td>i7-12700KF (escritorio)</td><td>LIO 6.7&nbsp;ms; VIO 12.1&nbsp;ms</td><td>2.27&nbsp;GB, +180&nbsp;MB/min</td></tr>
+      </tbody>
+    </table>
+    <p class="msg">Las versiones eficientes recortan la actualización visual y el mapa, no el LIO. Solo tres trabajos reportan memoria, ninguno su crecimiento, y ninguno evalúa un mapa a color en una placa de 4&nbsp;GB.</p>
+  </div>
+</section>
+
+<!-- 23 · Anexo E -->
+<section class="slide" id="anexo-e" data-title="Anexo E · Calibración y sincronía">
+  <h2>Anexo E · Calibración y sincronía</h2>
+  <div class="content">
+    <p class="tcap">Métodos de calibración y sincronización LiDAR-cámara en orden cronológico.</p>
+    <table class="bt dense">
+      <thead><tr><th>Trabajo</th><th>Año</th><th>Tipo</th><th>Resultado reportado</th></tr></thead>
+      <tbody>
+        <tr><td>Zhou et al.<span class="cite">&#8239;[<a class="cref" data-goto="ref-16">16</a>]</span></td><td>2018</td><td>Con objetivo (plano + líneas)</td><td>Una sola pose basta; tableros paralelos son redundantes</td></tr>
+        <tr><td>Park et al.<span class="cite">&#8239;[<a class="cref" data-goto="ref-19">19</a>]</span></td><td>2020</td><td>Espacio-temporal</td><td>Desfase temporal con error de 0.4–3.5&nbsp;ms (simulación)</td></tr>
+        <tr><td>Yuan et al.<span class="cite">&#8239;[<a class="cref" data-goto="ref-17">17</a>]</span></td><td>2021</td><td>Sin objetivo (bordes)</td><td>≈&nbsp;50&nbsp;% de residuos $&lt;$&nbsp;1&nbsp;px; converge desde ±5° / ±10&nbsp;cm</td></tr>
+        <tr><td>Koide et al.<span class="cite">&#8239;[<a class="cref" data-goto="ref-18">18</a>]</span></td><td>2023</td><td>Sin objetivo (NID)</td><td>Livox + pinhole: 1.0&nbsp;cm / 0.13° con varias tomas</td></tr>
+        <tr><td>Ultra-Fusion<span class="cite">&#8239;[<a class="cref" data-goto="ref-20">20</a>]</span></td><td>2026</td><td>Desfase en línea</td><td>Con ±300&nbsp;ms de desfase, FAST-LIVO2 llega a RMSE 6.6–15.5&nbsp;m; Ultra-Fusion, 0.03–0.04&nbsp;m</td></tr>
+      </tbody>
+      <tbody class="sep">
+        <tr><td>Este trabajo</td><td>2026</td><td>Tablero, plano a plano</td><td>0.47&nbsp;px; 8.0&nbsp;mm; diversidad $\lambda_{\min}$, leave-one-out e incertidumbre</td></tr>
+      </tbody>
+    </table>
+    <p class="msg">La calibración espacial está resuelta a nivel de centímetro; la temporal sigue abierta, y un desfase grande degrada el estimador de forma severa (Ultra-Fusion).</p>
+  </div>
+</section>
+
+<!-- 24 · Anexo F -->
+<section class="slide" id="anexo-f" data-title="Anexo F · Mapa del estado del arte">
+  <h2>Anexo F · Mapa del estado del arte</h2>
+  <div class="content center">
+    <figure class="wide mapa-full"><img src="assets/fig/mapa.svg" alt="Mapa del estado del arte"></figure>
+    <p class="note foot">Síntesis de los Anexos <a data-goto="anexo-c">C</a> y <a data-goto="anexo-d">D</a>: sistemas elegibles según plataforma de cómputo y salida a color. La columna derecha está vacía salvo esta tesis.</p>
+  </div>
+</section>
+
+<!-- 25 · Anexo G -->
+<section class="slide" id="anexo-g" data-title="Anexo G · Brechas y aporte de la tesis">
+  <h2>Anexo G · Brechas y aporte de la tesis</h2>
+  <div class="content">
+    <p class="tcap">Brechas del estado del arte, respuesta de la tesis y objetivo específico (OE) que la atiende.</p>
+    <table class="bt">
+      <thead><tr><th>Brecha (evidencia)</th><th>Respuesta de la tesis</th><th class="nw">OE</th></tr></thead>
+      <tbody>
+        <tr><td>Solo 3 de 15 sistemas reportan memoria; ninguno su crecimiento</td><td>Medir la memoria residente y su pendiente (MB/min); mapa con memoria acotada</td><td class="nw">2, 3</td></tr>
+        <tr><td>Evaluación embebida solo en placas de $\geq$&nbsp;8&nbsp;GB; núcleos de CPU rara vez reportados</td><td>CPU por proceso, RAM y latencia; objetivo: Jetson Nano de 4&nbsp;GB</td><td class="nw">2, 4</td></tr>
+        <tr><td>No se cuantifica el costo de colorear frente a la calidad del color</td><td>Barrido de resolución de imagen y FOV con métricas de recursos y de mapa</td><td>3</td></tr>
+        <tr><td>La sincronía se resuelve por hardware; casi no hay casos con cámara USB sin disparo externo</td><td>Medir la latencia de recepción y estimar el desfase temporal en línea</td><td>1</td></tr>
+        <tr><td>Protocolos de evaluación heterogéneos</td><td>Ejecutar todas las configuraciones sobre el mismo bag</td><td class="nw">2, 3</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 26 · Anexo H -->
+<section class="slide" id="anexo-h" data-title="Anexo H · Cronología del semestre">
+  <h2>Anexo H · Cronología del semestre</h2>
+  <div class="content center">
+    <figure class="wide">
+      <img src="assets/fig/cronologia.svg" alt="Cronología del semestre">
+      <figcaption><span class="lab">Figura 6:</span> Actividades del semestre en el orden en que se realizaron.</figcaption>
+    </figure>
+    <p class="xref">Ir a: <a data-goto="anexo-j">Anexo J</a> · <a data-goto="anexo-k">Anexo K</a> · <a data-goto="anexo-l">Anexo L</a> · <a data-goto="anexo-m">Anexo M</a></p>
+  </div>
+</section>
+
+<!-- 27 · Anexo I -->
+<section class="slide" id="anexo-i" data-title="Anexo I · Plataforma experimental">
+  <h2>Anexo I · Plataforma experimental</h2>
+  <div class="content cols split">
+    <ul class="tight">
+      <li>Robot móvil: <i>(modelo por confirmar)</i>.</li>
+      <li>LiDAR: <b>Livox Mid-360</b> (360°×59°, 4 líneas, 200 mil pts/s, IMU integrada).</li>
+      <li>Cámaras: <b>Orbbec</b> RGB-D (color 1280×720 a 30&nbsp;fps) y Logitech C920.</li>
+      <li>Cómputo: Intel i7-12700KF (12 núcleos / 20 hilos), 32&nbsp;GB, RTX 2060 SUPER. Objetivo embebido: Jetson Nano.</li>
+      <li>Software: ROS Noetic, R3LIVE adaptado al Mid-360 y Docker (Figura 7).</li>
+    </ul>
+    <figure class="img-fig">
+      <img src="assets/fig/r3live_rviz.png" alt="R3LIVE en ejecución">
+      <figcaption><span class="lab">Figura 7:</span> R3LIVE en ejecución: imagen con puntos seguidos y mapa a color.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 28 · Anexo J -->
+<section class="slide" id="anexo-j" data-title="Anexo J · R3LIVE en el Mid-360">
+  <h2>Anexo J · R3LIVE en el Mid-360</h2>
+  <div class="content">
+    <p class="tcap">Problemas encontrados al ejecutar R3LIVE con el Livox Mid-360 y su corrección.</p>
+    <table class="bt">
+      <thead><tr><th>Problema encontrado</th><th>Corrección</th></tr></thead>
+      <tbody>
+        <tr><td><code>N_SCANS</code>&nbsp;=&nbsp;1: se descartaban 3 de cada 4 puntos (el Mid-360 tiene 4 líneas)</td><td><code>N_SCANS: 4</code></td></tr>
+        <tr><td>Filtro <code>x &gt; 0.7</code>: solo puntos al frente (diseñado para el Livox Avia)</td><td>Parche <code>full_fov</code> (360°), configurable</td></tr>
+        <tr><td>IMU del Mid-360 en <i>g</i>; R3LIVE asume m/s² (9.805)</td><td>Conversión a m/s² antes de R3LIVE</td></tr>
+        <tr><td>Parámetros en secciones que R3LIVE no lee (p.&nbsp;ej., resolución de imagen)</td><td>Configuración con las claves reales</td></tr>
+      </tbody>
+    </table>
+    <p class="msg">Con estos problemas, la medición previa (1.9 núcleos) correspondía a un sistema que ignoraba la mayor parte de los datos. Con las correcciones, R3LIVE usa ≈&nbsp;5.1 núcleos: el costo real es 2.7 veces mayor.</p>
+  </div>
+</section>
+
+<!-- 29 · Anexo K -->
+<section class="slide" id="anexo-k" data-title="Anexo K · Calibración: iteración 1 vs. 2">
+  <h2>Anexo K · Calibración: iteración 1 vs. 2</h2>
+  <div class="content">
+    <div class="cols k-layout">
+      <figure class="img-fig">
+        <img src="assets/fig/proyeccion_iteracion1.png" alt="Proyección de la iteración 1">
+        <figcaption>Iteración 1: la nube proyectada no coincide con la escena.</figcaption>
+      </figure>
+      <div>
+        <p class="tcap">Comparación de las dos iteraciones de calibración</p>
+        <table class="bt">
+          <thead><tr><th></th><th>Iteración 1</th><th>Iteración 2</th></tr></thead>
+          <tbody>
+            <tr><td>Patrón</td><td>Hoja flexible sobre la mesa</td><td>Tablero rígido sobre tablón</td></tr>
+            <tr><td>Diversidad $\lambda_{\min}$</td><td>0.0008</td><td>0.055 (umbral 0.05)</td></tr>
+            <tr><td>Separación $\lVert\mathbf{t}\rVert$</td><td>1.12&nbsp;m (imposible)</td><td>10.7&nbsp;cm</td></tr>
+            <tr><td>Error</td><td>78.7&nbsp;px (reproyección)</td><td>8.0&nbsp;mm (punto a plano)</td></tr>
+            <tr><td>Segmentación</td><td>Plano dominante (la mesa)</td><td>Consistencia cámara-LiDAR</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p class="msg">Con las normales del tablero casi paralelas, $\lambda_{\min}\approx 0$ y la traslación no es observable (<a data-goto="anexo-a">Anexo A</a>, tarjeta 2): el optimizador converge a una separación sin sentido físico.</p>
+    <p class="note">Los errores de ambas iteraciones usan métricas distintas y no se comparan entre sí.</p>
+  </div>
+</section>
+
+<!-- 30 · Anexo L -->
+<section class="slide" id="anexo-l" data-title="Anexo L · Calibración final">
+  <h2>Anexo L · Calibración final</h2>
+  <div class="content">
+    <div class="cols l-layout">
+      <figure class="img-fig">
+        <img src="assets/fig/proyeccion_calibracion.png" alt="Proyección con la calibración final">
+        <figcaption>Nube del LiDAR proyectada sobre la imagen con la calibración final.</figcaption>
+      </figure>
+      <div>
+        <p class="tcap">Resultados de calibración</p>
+        <table class="bt">
+          <tbody>
+            <tr class="group"><td colspan="2">Intrínseca (Orbbec Astra)</td></tr>
+            <tr><td>RMS de reproyección</td><td>0.47&nbsp;px</td></tr>
+            <tr><td>$f_x$ / $f_y$</td><td>933 / 935&nbsp;px</td></tr>
+            <tr><td>Vistas útiles</td><td>20 de 46</td></tr>
+          </tbody>
+          <tbody class="sep">
+            <tr class="group"><td colspan="2">Extrínseca (LiDAR-cámara)</td></tr>
+            <tr><td>RMS punto a plano</td><td>8.0&nbsp;mm</td></tr>
+            <tr><td>Poses usadas</td><td>16 de 16</td></tr>
+            <tr><td>Diversidad $\lambda_{\min}$</td><td>0.055</td></tr>
+            <tr><td>Separación</td><td>10.7&nbsp;cm</td></tr>
+            <tr><td>Leave-one-out</td><td>0.6° / 9.1&nbsp;mm</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p class="msg">Criterio de aceptación (todos se cumplen): error $\le$&nbsp;15&nbsp;mm, $\lambda_{\min}\ge 0.05$, $\lVert\mathbf{t}\rVert &lt; 0.5$&nbsp;m y leave-one-out $&lt; 2^\circ$ / $&lt; 30$&nbsp;mm.</p>
+  </div>
+</section>
+
+<!-- 31 · Anexo M -->
+<section class="slide" id="anexo-m" data-title="Anexo M · Recursos del escaneo">
+  <h2>Anexo M · Recursos del escaneo</h2>
+  <div class="content">
+    <p class="tcap">Recursos computacionales medidos durante el escaneo (i7-12700KF, 9.4 min).</p>
+    <table class="bt">
+      <thead><tr><th>Componente</th><th>Valor</th><th>Observación</th></tr></thead>
+      <tbody>
+        <tr><td>CPU <code>r3live_mapping</code></td><td>5.08 núcleos</td><td>p95: 5.83; máx.: 8.5</td></tr>
+        <tr><td>CPU front-end LiDAR</td><td>0.03 núcleos</td><td>Despreciable</td></tr>
+        <tr><td>CPU RViz / cámara</td><td>1.09 / 0.54 núcleos</td><td>Visualización y captura</td></tr>
+        <tr><td>RAM <code>r3live_mapping</code></td><td>2.27&nbsp;GB</td><td>+180&nbsp;MB/min, sin estabilizarse</td></tr>
+        <tr><td>GPU (RTX 2060 SUPER)</td><td>31&nbsp;%</td><td>Casi todo es RViz; R3LIVE no usa GPU</td></tr>
+        <tr><td>LIO por scan</td><td>6.7&nbsp;ms (mediana)</td><td>Presupuesto: 100&nbsp;ms (10&nbsp;Hz)</td></tr>
+        <tr><td>VIO por cuadro</td><td>12.1&nbsp;ms (mediana)</td><td>2.6&nbsp;% excede 33&nbsp;ms (30&nbsp;fps)</td></tr>
+      </tbody>
+    </table>
+    <p class="msg">La Jetson Nano tiene 4 núcleos Cortex-A57 y 4&nbsp;GB compartidos con la GPU. El mapeo por sí solo excede los 4 núcleos y, al ritmo medido, la memoria alcanzaría 4&nbsp;GB en ≈&nbsp;10 minutos más de escaneo. El LIO tiene holgura; el costo está en la VIO y en el mapa.</p>
+  </div>
+</section>
+
+<!-- 32 · Anexo N -->
+<section class="slide" id="anexo-n" data-title="Anexo N · Trabajo futuro">
+  <h2>Anexo N · Trabajo futuro</h2>
+  <div class="content">
+    <p class="tcap">Actividades del siguiente semestre, objetivo específico (OE) que atienden y métrica de éxito.</p>
+    <table class="bt">
+      <thead><tr><th>Actividad</th><th>OE</th><th>Métrica</th></tr></thead>
+      <tbody>
+        <tr><td>Estimar el desfase temporal cámara-LiDAR</td><td>1</td><td>Desfase (ms) y su estabilidad</td></tr>
+        <tr><td>Barrido sobre el mismo bag: resolución de imagen (1, 2, 4), frecuencia de actualización visual, tamaño del mapa y FOV (360° / frontal); 3 repeticiones</td><td>3</td><td>CPU, RAM, pendiente de memoria, latencia LIO/VIO, ATE y error fotométrico</td></tr>
+        <tr><td>Acotar la memoria del mapa y reducir el costo del coloreado y del seguimiento visual</td><td>3</td><td>Memoria acotada; ATE dentro del 10&nbsp;% de la configuración completa</td></tr>
+        <tr><td>Implementar y medir en la Jetson Nano con <code>tegrastats</code></td><td>4</td><td>CPU, GPU, RAM y potencia</td></tr>
+        <tr><td>Validar a bordo del robot con trayectorias largas que regresen al inicio</td><td>5</td><td>Deriva de cierre (m)</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+    </div>
+  </main>
+
+  <!-- Capa del puntero láser -->
+  <canvas id="laser" aria-hidden="true"></canvas>
+
+  <!-- Regreso tras seguir un enlace interno -->
+  <button id="back" hidden title="Regresar (Retroceso)">↩ Regresar a la diapositiva <span></span></button>
+
+  <!-- Temporizador del presentador -->
+  <div id="timer" hidden>
+    <span class="dot"></span>
+    <span id="timer-text">15:00</span>
+    <button data-act="toggle" title="Pausar / reanudar (P)">⏸</button>
+    <button data-act="reset" title="Reiniciar (R)">↺</button>
+    <button data-act="setup" title="Configurar (T)">⚙</button>
+  </div>
+  <form id="timer-setup" hidden>
+    <h3>Temporizador</h3>
+    <label>Duración de la exposición
+      <span><input type="number" id="timer-min" min="1" max="180" value="15"> min</span></label>
+    <label class="chk"><input type="checkbox" id="timer-sound"> Sonido al terminar</label>
+    <p class="hint">Aviso en ámbar a los 5 min restantes y en rojo al terminar.</p>
+    <div class="row"><button type="submit">Iniciar</button><button type="button" id="timer-cancel">Cancelar</button></div>
+  </form>
+
+  <nav id="overview" hidden aria-label="Vista general"></nav>
+
+  <div id="help" hidden>
+    <h2>Atajos de teclado</h2>
+    <table>
+      <tr><td><kbd>→</kbd> <kbd>Espacio</kbd> <kbd>AvPág</kbd> · clic · deslizar</td><td>Siguiente</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>RePág</kbd></td><td>Anterior</td></tr>
+      <tr><td><kbd>Inicio</kbd> / <kbd>Fin</kbd></td><td>Primera / última</td></tr>
+      <tr><td><kbd>G</kbd></td><td>Ir a la diapositiva…</td></tr>
+      <tr><td><kbd>O</kbd></td><td>Vista general</td></tr>
+      <tr><td><kbd>Retroceso</kbd> <kbd>B</kbd></td><td>Regresar tras un enlace interno</td></tr>
+      <tr><td><kbd>F</kbd></td><td>Pantalla completa</td></tr>
+      <tr><td><kbd>L</kbd></td><td>Puntero láser</td></tr>
+      <tr><td><kbd>T</kbd></td><td>Configurar e iniciar temporizador</td></tr>
+      <tr><td><kbd>P</kbd> / <kbd>R</kbd></td><td>Pausar–reanudar / reiniciar temporizador</td></tr>
+      <tr><td><kbd>H</kbd></td><td>Mostrar u ocultar temporizador</td></tr>
+      <tr><td><kbd>?</kbd> <kbd>Esc</kbd></td><td>Esta ayuda / cerrar</td></tr>
+    </table>
+  </div>
+
+  <div id="toolbar" aria-label="Controles">
+    <button data-act="prev" title="Anterior (←)">‹</button>
+    <span id="counter">1 / 32</span>
+    <button data-act="next" title="Siguiente (→)">›</button>
+    <button data-act="laser" title="Puntero láser (L)">●</button>
+    <button data-act="timer" title="Temporizador (T)">⏱</button>
+    <button data-act="overview" title="Vista general (O)">▦</button>
+    <button data-act="full" title="Pantalla completa (F)">⛶</button>
+    <button data-act="help" title="Ayuda (?)">?</button>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
